@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sora Shot Planner — AI Video Production Studio</title>
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #16171a;
+    --surface2: #1e1f24;
+    --border: #2a2b30;
+    --accent: #7c6aff;
+    --accent2: #4fc3f7;
+    --green: #4caf7d;
+    --yellow: #f5c842;
+    --red: #ef5350;
+    --text: #e8e8f0;
+    --muted: #7b7c8a;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  header {
+    background: linear-gradient(135deg, #1a1040 0%, #0d0d0f 60%);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  header .logo { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; color: var(--text); }
+  header .logo span { color: var(--accent); }
+  header .badge { background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; margin-left: 8px; }
+  header .tagline { margin-left: auto; color: var(--muted); font-size: 13px; }
+
+  .layout { display: grid; grid-template-columns: 1fr 380px; gap: 0; height: calc(100vh - 65px); }
+
+  .main-panel { padding: 28px 32px; overflow-y: auto; }
+  .side-panel { background: var(--surface); border-left: 1px solid var(--border); padding: 24px 20px; overflow-y: auto; }
+
+  h2 { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  h2 .icon { font-size: 18px; }
+  h3 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+
+  .input-area { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 24px; }
+  .input-area label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 8px; font-weight: 500; }
+  textarea {
+    width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-size: 14px; padding: 12px 14px; resize: vertical; min-height: 100px;
+    font-family: inherit; line-height: 1.6;
+    transition: border-color 0.2s;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); }
+
+  .controls-row { display: flex; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+  select, input[type="number"] {
+    background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    border-radius: 7px; padding: 8px 12px; font-size: 13px; font-family: inherit;
+  }
+  select:focus, input[type="number"]:focus { outline: none; border-color: var(--accent); }
+
+  .btn {
+    padding: 9px 20px; border-radius: 8px; border: none; font-size: 13px;
+    font-weight: 600; cursor: pointer; transition: all 0.15s; font-family: inherit;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #6a58f0; transform: translateY(-1px); }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; border-radius: 6px; }
+  .btn-danger { background: #2a1a1a; color: var(--red); border: 1px solid #3a2020; }
+  .btn-danger:hover { background: #3a2020; }
+  .btn-success { background: #1a2a1a; color: var(--green); border: 1px solid #1a3a1a; }
+  .btn-success:hover { background: #1a3a1a; }
+
+  .scene-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    margin-bottom: 18px; overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .scene-card:hover { border-color: #3a3b45; }
+  .scene-card.flagged-extension { border-left: 3px solid var(--yellow); }
+  .scene-card.flagged-stitch { border-left: 3px solid var(--accent2); }
+  .scene-card.flagged-fallback { border-left: 3px solid var(--green); }
+  .scene-card.flagged-warn { border-left: 3px solid var(--red); }
+
+  .scene-header {
+    padding: 14px 18px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer; user-select: none;
+    background: var(--surface2);
+  }
+  .scene-num {
+    background: var(--accent); color: #fff; border-radius: 6px;
+    width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; flex-shrink: 0;
+  }
+  .scene-title { font-weight: 600; font-size: 14px; flex: 1; }
+  .scene-meta { display: flex; gap: 8px; align-items: center; }
+  .tag {
+    padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600;
+  }
+  .tag-ext { background: #2a2400; color: var(--yellow); border: 1px solid #3a3400; }
+  .tag-stitch { background: #001a2a; color: var(--accent2); border: 1px solid #002a3a; }
+  .tag-safe { background: #0a2a0a; color: var(--green); border: 1px solid #0a3a0a; }
+  .tag-warn { background: #2a0a0a; color: var(--red); border: 1px solid #3a0a0a; }
+  .tag-gen { background: #1a1028; color: var(--accent); border: 1px solid #2a1840; }
+
+  .scene-body { padding: 18px; display: none; }
+  .scene-body.open { display: block; }
+
+  .prompt-block { margin-bottom: 16px; }
+  .prompt-block label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: block; }
+  .prompt-text {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 7px;
+    padding: 10px 12px; font-size: 13px; color: var(--text); line-height: 1.55;
+    position: relative;
+  }
+  .prompt-text .copy-btn {
+    position: absolute; top: 8px; right: 8px;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 5px; padding: 3px 8px; font-size: 11px; cursor: pointer;
+    opacity: 0; transition: opacity 0.15s;
+  }
+  .prompt-text:hover .copy-btn { opacity: 1; }
+
+  .scene-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .info-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 10px 12px;
+  }
+  .info-box .ib-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; margin-bottom: 5px; }
+  .info-box .ib-value { font-size: 13px; color: var(--text); line-height: 1.5; }
+
+  .action-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+
+  .status-toggle { display: flex; gap: 6px; align-items: center; margin-top: 14px; }
+  .status-toggle span { font-size: 12px; color: var(--muted); }
+  .toggle-btn { padding: 4px 11px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 11px; cursor: pointer; font-weight: 600; font-family: inherit; }
+  .toggle-btn.active-ext { background: #2a2400; color: var(--yellow); border-color: #3a3400; }
+  .toggle-btn.active-stitch { background: #001a2a; color: var(--accent2); border-color: #002a3a; }
+  .toggle-btn.active-safe { background: #0a2a0a; color: var(--green); border-color: #0a3a0a; }
+
+  /* Side Panel */
+  .summary-card {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 18px;
+  }
+  .cost-big { font-size: 28px; font-weight: 700; color: var(--accent); margin: 8px 0 4px; }
+  .cost-detail { font-size: 12px; color: var(--muted); }
+
+  .timeline-item {
+    display: flex; gap: 12px; align-items: flex-start; padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .timeline-item:last-child { border-bottom: none; }
+  .tl-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-top: 5px; flex-shrink: 0; }
+  .tl-dot.yellow { background: var(--yellow); }
+  .tl-dot.green { background: var(--green); }
+  .tl-dot.red { background: var(--red); }
+  .tl-label { font-size: 13px; color: var(--text); font-weight: 500; }
+  .tl-time { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .flag-summary { margin-bottom: 18px; }
+  .flag-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .flag-row:last-child { border-bottom: none; }
+  .flag-count { font-weight: 700; }
+
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: var(--muted);
+  }
+  .empty-state .es-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+  .empty-state p { font-size: 14px; line-height: 1.6; }
+
+  .progress-bar-wrap { background: var(--bg); border-radius: 20px; height: 6px; overflow: hidden; margin: 10px 0; }
+  .progress-bar { height: 100%; border-radius: 20px; background: linear-gradient(90deg, var(--accent), var(--accent2)); width: 0%; transition: width 0.4s ease; }
+
+  .notification {
+    position: fixed; top: 18px; right: 18px; z-index: 999;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px 18px; font-size: 13px; color: var(--text);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .notification.show { opacity: 1; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; height: auto; }
+    .side-panel { border-left: none; border-top: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<div class="notification" id="notif">✓ Copied to clipboard</div>
+
+<header>
+  <div class="logo">Sora <span>Shot Planner</span> <span class="badge">BETA</span></div>
+  <div class="tagline">Powered by Sora 2 Workflows · Editor · Stitch · Remix · Reprompt · Extend</div>
+</header>
+
+<div class="layout">
+<div class="main-panel">
+
+  <div class="input-area">
+    <h2><span class="icon">📝</span> Script Input</h2>
+    <label>Paste your script or scene description below</label>
+    <textarea id="scriptInput" placeholder="Example:&#10;Scene 1: A lone astronaut walks across red Martian terrain at golden hour, dust swirling around her boots.&#10;Scene 2: Close-up of her visor reflecting a distant mountain range, radio crackle in background.&#10;Scene 3: She plants a flag, camera pulls back to reveal a vast empty landscape.&#10;&#10;Or paste a full short-film script — the planner will parse scenes automatically."></textarea>
+    <div class="controls-row">
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Target Duration</label>
+        <select id="durationSelect">
+          <option value="15">15 seconds</option>
+          <option value="20">20 seconds</option>
+          <option value="25" selected>25 seconds</option>
+          <option value="30">30 seconds</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Quality Tier</label>
+        <select id="qualitySelect">
+          <option value="standard">Standard ($0.10/s)</option>
+          <option value="pro" selected>Pro ($0.30/s)</option>
+          <option value="pro_4k">Pro 4K ($0.50/s)</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Aspect Ratio</label>
+        <select id="aspectSelect">
+          <option value="16:9" selected>16:9 Landscape</option>
+          <option value="9:16">9:16 Portrait (Shorts)</option>
+          <option value="1:1">1:1 Square</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:flex-end;gap:8px">
+        <button class="btn btn-primary" onclick="generatePlan()">⚡ Generate Shot Plan</button>
+        <button class="btn btn-secondary" onclick="loadExample()">Load Example</button>
+      </div>
+    </div>
+    <div class="progress-bar-wrap" id="progressWrap" style="display:none">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </div>
+
+  <div id="shotsContainer">
+    <div class="empty-state">
+      <div class="es-icon">🎬</div>
+      <p>Paste your script above and click <strong>Generate Shot Plan</strong><br>to get scene-by-scene Sora prompts, continuity notes,<br>alternate takes, cost estimates, and production timeline.</p>
+    </div>
+  </div>
+
+</div>
+
+<div class="side-panel" id="sidePanel">
+  <h2><span class="icon">📊</span> Production Overview</h2>
+  <div id="overviewContent">
+    <div class="summary-card">
+      <h3>Estimated Cost</h3>
+      <div class="cost-big" id="totalCost">—</div>
+      <div class="cost-detail" id="costDetail">Generate a plan to see cost breakdown</div>
+    </div>
+    <div class="summary-card">
+      <h3>Shot Flags</h3>
+      <div class="flag-summary" id="flagSummary">
+        <div style="color:var(--muted);font-size:13px;padding:8px 0">No shots planned yet</div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <h3>Production Timeline</h3>
+      <div id="timeline">
+        <div style="color:var(--muted);font-size:13px;padding:8px 0">Generate a plan to see timeline</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const EXAMPLE_SCRIPT = `Scene 1: A young woman stands at the edge of a neon-lit Tokyo alley at midnight, rain falling gently, holding an open umbrella. She looks up at the sky.
+Scene 2: Close-up of her eyes reflecting the city lights, raindrops trickling down her face. A soft smile.
+Scene 3: She turns and walks deeper into the glowing alley, silhouette shrinking into the fog. Credits roll.`;
+
+const PRICES = { standard: 0.10, pro: 0.30, pro_4k: 0.50 };
+
+function loadExample() {
+  document.getElementById('scriptInput').value = EXAMPLE_SCRIPT;
+  document.getElementById('durationSelect').value = '15';
+}
+
+function showNotif(msg) {
+  const n = document.getElementById('notif');
+  n.textContent = msg;
+  n.classList.add('show');
+  setTimeout(() => n.classList.remove('show'), 2000);
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => showNotif('✓ Copied to clipboard'));
+}
+
+function parseScenes(script) {
+  const lines = script.trim().split('\n').filter(l => l.trim());
+  const scenes = [];
+  let current = null;
+  for (const line of lines) {
+    if (/^scene\s*\d+/i.test(line.trim()) || /^shot\s*\d+/i.test(line.trim())) {
+      if (current) scenes.push(current);
+      current = { title: line.trim(), body: '' };
+    } else {
+      if (!current) current = { title: 'Scene 1', body: '' };
+      current.body += (current.body ? ' ' : '') + line.trim();
+    }
+  }
+  if (current) scenes.push(current);
+  return scenes.length ? scenes : [{ title: 'Scene 1', body: script.trim() }];
+}
+
+function buildSoraPrompt(body, aspect) {
+  const style = 'Cinematic, shallow depth of field, natural lighting.';
+  const motion = 'Smooth camera movement, realistic motion blur.';
+  return `${body.trim()} ${style} ${motion} Aspect ratio ${aspect}. Shot on RED camera, 24fps.`;
+}
+
+function buildFallbackPrompt(body, aspect) {
+  // Simplified safe prompt removing potentially complex elements
+  const simplified = body.replace(/close-up|extreme|macro/gi, 'medium shot')
+    .replace(/crowd|many people|hundreds/gi, 'a small group')
+    .replace(/explosion|fire|smoke/gi, 'bright light effect');
+  return `${simplified.trim()} Simple composition, clear subject, neutral background. Static camera or gentle pan. Aspect ratio ${aspect}. Daylight or studio lighting.`;
+}
+
+function buildRemixNote(body) {
+  return `Remix strength: Subtle — adjust lighting or time of day. Mild — swap background while preserving subject. Strong — full style transfer (e.g. anime, noir, watercolor).`;
+}
+
+function buildExtensionPrompt(body) {
+  return `Extend: Continue this scene — preserve subject, environment, and lighting. Next action: [describe what happens next]. Add 5–10s of motion, ending on a hold frame suitable for stitching.`;
+}
+
+function buildContinuityNote(sceneIdx, total) {
+  const notes = [
+    'Match eye-line and head position from previous shot. Lock white balance for color consistency.',
+    'Carry over ambient sound design. Maintain the same lens compression feel (equivalent focal length ~50mm).',
+    'Hold last 2 frames as a static hold before stitching — use as anchor frame for next scene.',
+    'Check horizon line continuity. Subject scale must be consistent if same character appears.',
+    'Time of day must match unless a deliberate jump cut. Shadows indicate sun position.',
+  ];
+  return notes[sceneIdx % notes.length];
+}
+
+function estimateDurationPerScene(total, sceneCount) {
+  const base = Math.floor(total / sceneCount);
+  const remainder = total - (base * sceneCount);
+  return Array.from({length: sceneCount}, (_, i) => base + (i === sceneCount - 1 ? remainder : 0));
+}
+
+function generatePlan() {
+  const script = document.getElementById('scriptInput').value.trim();
+  if (!script) { showNotif('⚠ Paste a script first'); return; }
+
+  const duration = parseInt(document.getElementById('durationSelect').value);
+  const quality = document.getElementById('qualitySelect').value;
+  const aspect = document.getElementById('aspectSelect').value;
+  const pricePerSec = PRICES[quality];
+
+  // Progress animation
+  const pw = document.getElementById('progressWrap');
+  const pb = document.getElementById('progressBar');
+  pw.style.display = 'block';
+  pb.style.width = '0%';
+  let prog = 0;
+  const progInt = setInterval(() => {
+    prog = Math.min(prog + 15, 90);
+    pb.style.width = prog + '%';
+  }, 100);
+
+  setTimeout(() => {
+    clearInterval(progInt);
+    pb.style.width = '100%';
+    setTimeout(() => { pw.style.display = 'none'; pb.style.width = '0%'; }, 400);
+
+    const scenes = parseScenes(script);
+    const durations = estimateDurationPerScene(duration, scenes.length);
+    let totalCost = 0;
+    let extCount = 0, stitchCount = 0, fallbackCount = 0, warnCount = 0;
+
+    const container = document.getElementById('shotsContainer');
+    container.innerHTML = '';
+
+    scenes.forEach((scene, i) => {
+      const body = scene.body || scene.title;
+      const sceneDur = durations[i];
+      const cost = sceneDur * pricePerSec;
+      totalCost += cost;
+
+      // Determine flags
+      const needsExtension = sceneDur > 10;
+      const needsStitch = scenes.length > 1 && i < scenes.length - 1;
+      const isFallback = /simple|minimal|static|wide/i.test(body);
+      const hasWarn = /crowd|explosion|text|logo|realistic person|celebrity/i.test(body);
+
+      if (needsExtension) extCount++;
+      if (needsStitch) stitchCount++;
+      if (isFallback) fallbackCount++;
+      if (hasWarn) warnCount++;
+
+      const flagClass = needsExtension ? 'flagged-extension' : needsStitch ? 'flagged-stitch' : isFallback ? 'flagged-fallback' : hasWarn ? 'flagged-warn' : '';
+
+      const mainPrompt = buildSoraPrompt(body, aspect);
+      const fallbackPrompt = buildFallbackPrompt(body, aspect);
+      const extensionPrompt = buildExtensionPrompt(body);
+      const remixNote = buildRemixNote(body);
+      const continuity = buildContinuityNote(i, scenes.length);
+
+      const card = document.createElement('div');
+      card.className = `scene-card ${flagClass}`;
+      card.id = `scene-${i}`;
+
+      card.innerHTML = `
+        <div class="scene-header" onclick="toggleScene(${i})">
+          <div class="scene-num">${i + 1}</div>
+          <div class="scene-title">${scene.title.replace(/^scene\s*\d+:?\s*/i, '') || 'Scene ' + (i+1)}</div>
+          <div class="scene-meta">
+            <span class="tag tag-gen">⏱ ${sceneDur}s · $${cost.toFixed(2)}</span>
+            ${needsExtension ? '<span class="tag tag-ext">↗ Extend</span>' : ''}
+            ${needsStitch ? '<span class="tag tag-stitch">⟐ Stitch</span>' : ''}
+            ${isFallback ? '<span class="tag tag-safe">✓ Safe Fallback</span>' : ''}
+            ${hasWarn ? '<span class="tag tag-warn">⚠ Review</span>' : ''}
+          </div>
+          <span style="color:var(--muted);font-size:14px;margin-left:8px" id="chevron-${i}">▼</span>
+        </div>
+        <div class="scene-body" id="body-${i}">
+          <div class="prompt-block">
+            <label>🎬 Primary Sora Prompt</label>
+            <div class="prompt-text">${mainPrompt}<button class="copy-btn" onclick="copyText(this.parentElement.textContent.replace('Copy','').trim())">Copy</button></div>
+          </div>
+          <div class="scene-grid">
+            <div class="prompt-block">
+              <label>🛡 Safest Fallback Prompt</label>
+              <div class="prompt-text" style="font-size:12px;color:#b0b0c0">${fallbackPrompt}<button class="copy-btn" onclick="copyText(this.parentElement.textContent.replace('Copy','').trim())">Copy</button></div>
+            </div>
+            <div class="prompt-block">
+              <label>🔄 Reprompt / Remix Note</label>
+              <div class="prompt-text" style="font-size:12px;color:#b0b0c0">${remixNote}</div>
+            </div>
+          </div>
+          ${needsExtension ? `<div class="prompt-block">
+            <label>↗ Extension Prompt (Sora Extend)</label>
+            <div class="prompt-text" style="color:var(--yellow);font-size:12px">${extensionPrompt}<button class="copy-btn" onclick="copyText(this.parentElement.textContent.replace('Copy','').trim())">Copy</button></div>
+          </div>` : ''}
+          <div class="scene-grid">
+            <div class="info-box">
+              <div class="ib-label">🔗 Continuity Note</div>
+              <div class="ib-value" style="font-size:12px">${continuity}</div>
+            </div>
+            <div class="info-box">
+              <div class="ib-label">💰 Cost Breakdown</div>
+              <div class="ib-value" style="font-size:12px">
+                ${sceneDur}s × $${pricePerSec}/s = <strong>$${cost.toFixed(2)}</strong><br>
+                Tier: ${quality.replace('_',' ').toUpperCase()}<br>
+                ${needsExtension ? '+ Extension generation required' : 'Single generation sufficient'}
+              </div>
+            </div>
+          </div>
+          <div class="status-toggle">
+            <span>Mark:</span>
+            <button class="toggle-btn" onclick="toggleFlag(this, ${i}, 'ext')" title="Needs Extension">↗ Needs Extension</button>
+            <button class="toggle-btn" onclick="toggleFlag(this, ${i}, 'stitch')" title="Stitch with next">⟐ Stitch Next</button>
+            <button class="toggle-btn" onclick="toggleFlag(this, ${i}, 'safe')" title="Use as fallback">✓ Use Fallback</button>
+          </div>
+          <div class="action-row">
+            <button class="btn btn-sm btn-secondary" onclick="copyText(\`${mainPrompt.replace(/`/g,"'")}\`)">📋 Copy Primary Prompt</button>
+            <button class="btn btn-sm btn-secondary" onclick="copyText(\`${fallbackPrompt.replace(/`/g,"'")}\`)">🛡 Copy Fallback</button>
+            ${needsExtension ? `<button class="btn btn-sm btn-secondary" style="color:var(--yellow);border-color:#3a3400" onclick="copyText(\`${extensionPrompt.replace(/`/g,"'")}\`)">↗ Copy Extension</button>` : ''}
+          </div>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+
+    // Update side panel
+    const qualityLabel = { standard: 'Standard 720p', pro: 'Pro 1080p', pro_4k: 'Pro 4K' }[quality];
+    document.getElementById('totalCost').textContent = '$' + totalCost.toFixed(2);
+    document.getElementById('costDetail').innerHTML = `
+      ${scenes.length} scenes · ${duration}s total · ${qualityLabel}<br>
+      Optimistic (1 take each): <strong>$${totalCost.toFixed(2)}</strong><br>
+      Realistic (2–3 takes avg): <strong>$${(totalCost * 2.5).toFixed(2)}</strong><br>
+      Budget with iterations: <strong>$${(totalCost * 5).toFixed(2)}</strong>
+    `;
+
+    document.getElementById('flagSummary').innerHTML = `
+      <div class="flag-row"><span>↗ Needs Extension</span><span class="flag-count" style="color:var(--yellow)">${extCount}</span></div>
+      <div class="flag-row"><span>⟐ Stitch Required</span><span class="flag-count" style="color:var(--accent2)">${stitchCount}</span></div>
+      <div class="flag-row"><span>✓ Safe Fallback Ready</span><span class="flag-count" style="color:var(--green)">${fallbackCount || scenes.length}</span></div>
+      <div class="flag-row"><span>⚠ Review Before Gen</span><span class="flag-count" style="color:var(--red)">${warnCount}</span></div>
+      <div class="flag-row"><span>Total Shots</span><span class="flag-count" style="color:var(--accent)">${scenes.length}</span></div>
+    `;
+
+    // Timeline
+    const timelineItems = [
+      { dot: '', label: 'Script → Shot Plan', time: 'Now · Automated' },
+      { dot: 'yellow', label: `Generate ${scenes.length} primary shots`, time: `~${scenes.length * 3}–${scenes.length * 8} min generation time` },
+      { dot: 'yellow', label: 'Review & flag failed generations', time: 'Use fallback prompts for any failures' },
+      { dot: '', label: `Reprompt / Remix ${Math.ceil(scenes.length * 0.3)} expected retakes`, time: 'Subtle → Mild strength' },
+      { dot: extCount > 0 ? 'yellow' : 'green', label: `Extend ${extCount} shot${extCount !== 1 ? 's' : ''} beyond 10s`, time: 'Sora Extensions — preserve continuity' },
+      { dot: 'green', label: `Stitch ${stitchCount} clip transition${stitchCount !== 1 ? 's' : ''}`, time: 'Sora Editor → Select → Stitch' },
+      { dot: 'green', label: 'Final review & export', time: `Target: ${duration}s · Est. total: $${(totalCost * 2.5).toFixed(2)}` },
+    ];
+
+    document.getElementById('timeline').innerHTML = timelineItems.map(item => `
+      <div class="timeline-item">
+        <div class="tl-dot ${item.dot}"></div>
+        <div>
+          <div class="tl-label">${item.label}</div>
+          <div class="tl-time">${item.time}</div>
+        </div>
+      </div>
+    `).join('');
+
+    // Auto-open first scene
+    toggleScene(0);
+
+  }, 800);
+}
+
+function toggleScene(i) {
+  const body = document.getElementById('body-' + i);
+  const chev = document.getElementById('chevron-' + i);
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  chev.textContent = isOpen ? '▼' : '▲';
+}
+
+function toggleFlag(btn, i, type) {
+  const card = document.getElementById('scene-' + i);
+  const classMap = { ext: ['active-ext', 'flagged-extension'], stitch: ['active-stitch', 'flagged-stitch'], safe: ['active-safe', 'flagged-fallback'] };
+  const [btnClass, cardClass] = classMap[type];
+  btn.classList.toggle(btnClass);
+  if (btn.classList.contains(btnClass)) {
+    card.className = `scene-card ${cardClass}`;
+  } else {
+    card.className = 'scene-card';
+  }
+}
+</script>
+</body>
+</html>
